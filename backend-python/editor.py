@@ -15,7 +15,7 @@ def edit(path: str, mime: str, edits: dict[str, Any]):
         return
     args = ["exiftool", "-overwrite_original"]
     for raw_key, value in edits.items():
-        key = str(raw_key).split(".")[-1].strip().rsplit("]", 1)[-1]
+        key = str(raw_key).replace(".", ":").split(":")[-1].strip().rsplit("]", 1)[-1]
         if key.lower() not in EDITABLE_TAGS:
             raise ValueError(f"Editing tag is not allowed: {key}")
         if isinstance(value, (dict, list)):
