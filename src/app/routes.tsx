@@ -18,4 +18,5 @@ export const router = createBrowserRouter([
   { path: '/app',     element: <PrivateRoute><AppPage /></PrivateRoute> },
   { path: '/history', element: <PrivateRoute><HistoryPage /></PrivateRoute> },
   { path: '/profile', element: <PrivateRoute><ProfilePage /></PrivateRoute> },
+  { path: '/metadata/:fileId', element: <PrivateRoute><MetadataPage /></PrivateRoute> },
 ]);
