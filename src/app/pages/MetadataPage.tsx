@@ -6,7 +6,7 @@ import { GoogleAdSpace } from '../components/GoogleAdSpace';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Save, Download, Trash2, ChevronRight, Edit3, X,
-  AlertCircle, Loader2, RefreshCw
+  AlertCircle, Loader2, RefreshCw, ShieldCheck, Eraser
 } from 'lucide-react';
 import { files as filesApi, APIError } from '../lib/api';
 
@@ -81,6 +81,9 @@ export function MetadataPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [saveSuccess, setSaveSuccess] = useState(false);
+  const [audit, setAudit] = useState<any>(null);
+  const [auditing, setAuditing] = useState(false);
+  const [cleaning, setCleaning] = useState(false);
 
   const load = useCallback(async () => {
     if (!fileId) return;
@@ -117,6 +120,22 @@ export function MetadataPage() {
     } finally {
       setSaving(false);
     }
+  }
+
+  async function handleAudit() {
+    if (!fileId) return;
+    setAuditing(true); setError('');
+    try { setAudit(await filesApi.audit(fileId)); }
+    catch (err) { setError(err instanceof APIError ? err.message : 'Audit impossible'); }
+    finally { setAuditing(false); }
+  }
+
+  async function handleClean() {
+    if (!fileId || !confirm('Créer une copie nettoyée ? Le fichier original sera conservé.')) return;
+    setCleaning(true); setError('');
+    try { const result = await filesApi.clean(fileId); navigate('/metadata/' + result.file_id); }
+    catch (err) { setError(err instanceof APIError ? err.message : 'Nettoyage impossible'); }
+    finally { setCleaning(false); }
   }
 
   async function handleDownload() {
@@ -166,6 +185,12 @@ export function MetadataPage() {
               style={{ border: '1px solid rgba(201,168,76,0.3)', color: '#C9A84C', fontFamily: 'Bebas Neue, cursive', letterSpacing: '2px' }}>
               <RefreshCw className="w-4 h-4" /> ACTUALISER
             </motion.button>
+            <motion.button onClick={handleAudit} disabled={auditing} className="px-4 py-2 flex items-center gap-2 text-sm" style={{ border: '1px solid rgba(160,82,200,0.4)', color: '#B98BE0', fontFamily: 'Bebas Neue, cursive', letterSpacing: '2px' }}>
+              {auditing ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4" />} AUDITER
+            </motion.button>
+            <motion.button onClick={handleClean} disabled={cleaning} className="px-4 py-2 flex items-center gap-2 text-sm" style={{ border: '1px solid rgba(42,252,152,0.35)', color: '#2AFC98', fontFamily: 'Bebas Neue, cursive', letterSpacing: '2px' }}>
+              {cleaning ? <Loader2 className="w-4 h-4 animate-spin" /> : <Eraser className="w-4 h-4" />} NETTOYER (COPIE)
+            </motion.button>
             <motion.button onClick={handleDownload} whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
               className="px-4 py-2 flex items-center gap-2 text-sm"
               style={{ border: '1px solid rgba(42,252,152,0.3)', color: '#2AFC98', fontFamily: 'Bebas Neue, cursive', letterSpacing: '2px' }}>
@@ -210,6 +235,12 @@ export function MetadataPage() {
             </motion.div>
           )}
         </AnimatePresence>
+
+        {audit && <StratumCard className="p-4 sm:p-6 mb-6">
+          <div className="flex items-center justify-between mb-4"><h2 className="text-lg" style={{ fontFamily: 'Cinzel, serif', color: '#EDE8DC' }}>Rapport d’audit</h2><span className="text-xs" style={{ color: '#7A7060' }}>{audit.engine}</span></div>
+          <div className="space-y-3">{audit.findings.map((finding: any) => <div key={finding.code} className="p-3" style={{ border: '1px solid rgba(201,168,76,0.15)', background: 'rgba(201,168,76,0.035)' }}><div className="flex items-center gap-2 mb-1"><span className="text-xs uppercase" style={{ color: finding.severity === 'privacy' ? '#E8732A' : finding.severity === 'review' ? '#C9A84C' : '#2AFC98' }}>{finding.severity}</span><strong className="text-sm" style={{ color: '#EDE8DC' }}>{finding.title}</strong></div><p className="text-xs" style={{ color: '#A69B89', fontFamily: 'IBM Plex Mono, monospace' }}>{finding.detail}</p></div>)}</div>
+          <p className="text-xs mt-4" style={{ color: '#7A7060' }}>Indicateurs heuristiques : ils ne prouvent ni falsification ni authenticité.</p>
+        </StratumCard>}
 
         {/* Content */}
         {loading ? (
