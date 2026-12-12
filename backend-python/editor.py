@@ -1,59 +1,27 @@
+"""Controlled metadata writer. Uses ExifTool so supported formats share one writer."""
 from typing import Any
-import mutagen
-from pypdf import PdfReader, PdfWriter
-from PIL import Image
-import piexif
-import shutil
-import os
+import subprocess
+
+EDITABLE_TAGS = {
+    "title", "author", "creator", "artist", "subject", "description",
+    "comment", "copyright", "keywords", "genre", "album", "date",
+    "creationdate", "modifydate", "software", "imagedescription",
+    "usercomment", "rating",
+}
 
 
 def edit(path: str, mime: str, edits: dict[str, Any]):
-    """Apply metadata edits in-place."""
-    if mime.startswith("audio/"):
-        _edit_audio(path, edits)
-    elif mime == "application/pdf":
-        _edit_pdf(path, edits)
-    elif mime.startswith("image/"):
-        _edit_image(path, edits)
-    # video: skip for now (complex, would use ffmpeg)
-
-
-def _edit_audio(path: str, edits: dict):
-    audio = mutagen.File(path, easy=True)
-    if not audio:
+    if not edits:
         return
-    for key, value in edits.items():
-        audio[key] = [value] if isinstance(value, str) else value
-    audio.save()
-
-
-def _edit_pdf(path: str, edits: dict):
-    reader = PdfReader(path)
-    writer = PdfWriter()
-    for page in reader.pages:
-        writer.add_page(page)
-    writer.add_metadata({
-        f"/{k.title()}": str(v) for k, v in edits.items()
-    })
-    tmp = path + ".tmp"
-    with open(tmp, "wb") as f:
-        writer.write(f)
-    shutil.move(tmp, path)
-
-
-def _edit_image(path: str, edits: dict):
-    # Only supports JPEG EXIF editing
-    try:
-        exif_dict = piexif.load(path)
-        ifd = exif_dict.get("0th", {})
-        tag_map = {"artist": piexif.ImageIFD.Artist, "copyright": piexif.ImageIFD.Copyright,
-                   "imagedescription": piexif.ImageIFD.ImageDescription}
-        for k, v in edits.items():
-            tag_id = tag_map.get(k.lower())
-            if tag_id:
-                ifd[tag_id] = v.encode() if isinstance(v, str) else v
-        exif_dict["0th"] = ifd
-        exif_bytes = piexif.dump(exif_dict)
-        piexif.insert(exif_bytes, path)
-    except Exception:
-        pass  # Non-fatal, image without EXIF
+    args = ["exiftool", "-overwrite_original"]
+    for raw_key, value in edits.items():
+        key = str(raw_key).replace(".", ":").split(":")[-1].strip().rsplit("]", 1)[-1]
+        if key.lower() not in EDITABLE_TAGS:
+            raise ValueError(f"Editing tag is not allowed: {key}")
+        if isinstance(value, (dict, list)):
+            raise ValueError(f"Unsupported value type for tag: {key}")
+        args.append(f"-{key}={'' if value is None else str(value)}")
+    args.append(path)
+    result = subprocess.run(args, capture_output=True, text=True, timeout=120)
+    if result.returncode not in (0, 1):
+        raise RuntimeError(result.stderr.strip() or "ExifTool could not write metadata")

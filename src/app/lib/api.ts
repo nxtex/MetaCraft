@@ -104,6 +104,10 @@ export const files = {
       method: 'POST',
       body: JSON.stringify({ file_ids: fileIds }),
     }),
+
+  audit: (id: string) => request<MetadataAudit>(`/files/${id}/audit`, { method: 'POST' }),
+
+  clean: (id: string) => request<CleanResponse>(`/files/${id}/clean`, { method: 'POST' }),
 };
 
 // ── Types ──────────────────────────────────────────
@@ -132,7 +136,7 @@ export interface UploadResponse {
   size: number;
   metadata: Record<string, unknown>;
 }
-export interface BatchAnalysisResponse {
+export interface MetadataAudit { engine: string; findings: { severity: string; code: string; title: string; detail: string }[]; metadata_fields: number; file_size: number; limitations: string[]; }\nexport interface CleanResponse { file_id: string; name: string; mime: string; metadata: Record<string, unknown>; source_preserved: boolean; cleaning_policy: string; }\n\nexport interface BatchAnalysisResponse {
   files: FileRecord[];
   analysis: {
     total_files: number;
