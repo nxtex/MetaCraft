@@ -84,6 +84,8 @@ func main() {
 			f.GET("/:id", filesHandler.GetFile)
 			f.GET("/:id/metadata", filesHandler.GetMetadata)
 			f.PATCH("/:id/metadata", filesHandler.UpdateMetadata)
+			f.POST("/:id/audit", filesHandler.Audit)
+			f.POST("/:id/clean", filesHandler.Clean)
 			f.DELETE("/:id", filesHandler.DeleteFile)
 			f.POST("/batch/analyze", filesHandler.BatchAnalyze)
 		}
