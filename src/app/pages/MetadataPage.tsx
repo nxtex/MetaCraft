@@ -22,6 +22,7 @@ function MetaRow({
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(String(value ?? ''));
+  useEffect(() => setDraft(String(value ?? '')), [value]);
 
   const displayValue = typeof value === 'object' && value !== null
     ? JSON.stringify(value, null, 2)
