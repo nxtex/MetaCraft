@@ -84,6 +84,8 @@ export function MetadataPage() {
   const [audit, setAudit] = useState<any>(null);
   const [auditing, setAuditing] = useState(false);
   const [cleaning, setCleaning] = useState(false);
+  const [newField, setNewField] = useState('Title');
+  const [newValue, setNewValue] = useState('');
 
   const load = useCallback(async () => {
     if (!fileId) return;
@@ -164,7 +166,7 @@ export function MetadataPage() {
     });
   }
 
-  const editableKeys = new Set(['title', 'author', 'subject', 'creator', 'artist', 'album', 'genre', 'date', 'copyright', 'imagedescription']);
+  const editableKeys = new Set(['title', 'author', 'subject', 'creator', 'artist', 'album', 'genre', 'date', 'copyright', 'imagedescription', 'description', 'comment', 'keywords', 'software', 'usercomment', 'rating', 'creationdate', 'modifydate']);
   const entries = flattenMeta(metadata);
 
   return (
@@ -242,6 +244,22 @@ export function MetadataPage() {
           <p className="text-xs mt-4" style={{ color: '#7A7060' }}>Indicateurs heuristiques : ils ne prouvent ni falsification ni authenticité.</p>
         </StratumCard>}
 
+        {/* Metadata editor */}
+        <StratumCard className="p-4 sm:p-6 mb-6">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+            <div><h2 className="text-lg" style={{ fontFamily: 'Cinzel, serif', color: '#EDE8DC' }}>Éditeur de métadonnées</h2><p className="text-xs mt-1" style={{ color: '#7A7060' }}>Modifie les champs existants ou ajoute de nouvelles informations au fichier.</p></div>
+            <span className="text-xs" style={{ color: '#C9A84C' }}>{Object.keys(pendingEdits).length} modification(s) en attente</span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-[1fr_2fr_auto] gap-3">
+            <select value={newField} onChange={e => setNewField(e.target.value)} className="px-3 py-3 text-sm outline-none" style={{ background: '#141C2A', border: '1px solid rgba(201,168,76,0.3)', color: '#EDE8DC' }}>
+              {['Title','Author','Creator','Artist','Subject','Description','Comment','Copyright','Keywords','Genre','Album','Date','Software','ImageDescription','UserComment','Rating'].map(tag => <option key={tag} value={tag}>{tag}</option>)}
+            </select>
+            <input value={newValue} onChange={e => setNewValue(e.target.value)} placeholder="Nouvelle valeur…" className="px-3 py-3 text-sm outline-none" style={{ background: '#141C2A', border: '1px solid rgba(201,168,76,0.3)', color: '#EDE8DC' }} />
+            <button onClick={() => { if (!newValue.trim()) return; handleEdit(newField, newValue); setNewValue(''); }} className="px-5 py-3 text-xs" style={{ background: '#C9A84C', color: '#080A0F', fontFamily: 'Bebas Neue, cursive', letterSpacing: '1px' }}>AJOUTER / MODIFIER</button>
+          </div>
+          <p className="text-xs mt-3" style={{ color: '#7A7060' }}>Les modifications sont appliquées au fichier stocké lorsque tu cliques sur « Sauvegarder ». Télécharge ensuite le fichier modifié.</p>
+        </StratumCard>
+
         {/* Content */}
         {loading ? (
           <div className="flex flex-col items-center justify-center py-32 gap-6">
@@ -271,7 +289,7 @@ export function MetadataPage() {
                         key={key}
                         label={key}
                         value={value}
-                        editable={editableKeys.has(key.toLowerCase().split('.').pop() ?? '')}
+                        editable={editableKeys.has(key.toLowerCase().split(/[.:]/).pop() ?? '')}
                         onEdit={handleEdit}
                       />
                     ))
@@ -286,7 +304,7 @@ export function MetadataPage() {
                 <div className="space-y-3">
                   {[
                     { label: 'Champs totaux', value: entries.length },
-                    { label: 'Éditables', value: entries.filter(([k]) => editableKeys.has(k.toLowerCase().split('.').pop() ?? '')).length },
+                    { label: 'Éditables', value: entries.filter(([k]) => editableKeys.has(k.toLowerCase().split(/[.:]/).pop() ?? '')).length },
                     { label: 'Modifiés', value: Object.keys(pendingEdits).length },
                   ].map(s => (
                     <div key={s.label} className="flex justify-between items-center py-2"
