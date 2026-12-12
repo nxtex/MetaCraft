@@ -6,6 +6,7 @@ import { SignupPage }     from './pages/SignupPage';
 import { AppPage }        from './pages/AppPage';
 import { HistoryPage }    from './pages/HistoryPage';
 import { ProfilePage }    from './pages/ProfilePage';
+import { MetadataPage }   from './pages/MetadataPage';
 
 export const router = createBrowserRouter([
   // ── Public
