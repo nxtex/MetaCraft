@@ -18,10 +18,13 @@ import (
 )
 
 var allowedMIME = map[string]bool{
-	"image/jpeg": true, "image/png": true, "image/tiff": true,
-	"audio/mpeg": true, "audio/wav": true, "audio/flac": true,
-	"application/pdf": true,
-	"video/mp4": true, "video/quicktime": true,
+	"image/jpeg": true, "image/png": true, "image/tiff": true, "image/webp": true, "image/gif": true, "image/bmp": true,
+	"audio/mpeg": true, "audio/wav": true, "audio/x-wav": true, "audio/flac": true, "audio/ogg": true, "audio/mp4": true,
+	"application/pdf": true, "application/zip": true, "application/x-7z-compressed": true,
+	"application/vnd.openxmlformats-officedocument.wordprocessingml.document": true,
+	"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": true,
+	"application/vnd.openxmlformats-officedocument.presentationml.presentation": true,
+	"video/mp4": true, "video/quicktime": true, "video/webm": true, "video/x-matroska": true, "video/x-msvideo": true,
 }
 
 const maxFileSize = 100 << 20 // 100 MB
